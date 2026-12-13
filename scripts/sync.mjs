@@ -26,10 +26,25 @@ try {
     try {
       // Islom.uz displays Ramadan in the Hijri year of the browser's clock.
       await page.clock.setFixedTime(clock);
-      await page.goto(source, { waitUntil: 'domcontentloaded', timeout: 60000 });
+      page.on('response', r => {
+        const u = new URL(r.url());
+        if (r.status() >= 400 || u.pathname === '/api/v1/regions') console.log('Source HTTP', r.status(), u.origin + u.pathname);
+      });
+      page.on('pageerror', e => console.warn('Source rendering:', e.message));
+      page.on('requestfailed', req => {
+        const u = new URL(req.url());
+        if (['document','script','fetch'].includes(req.resourceType()) && u.hostname.endsWith('islom.uz')) console.warn('Source request:', u.hostname + u.pathname, req.failure()?.errorText);
+      });
+      const response = await page.goto(source, { waitUntil: 'domcontentloaded', timeout: 60000 });
+      console.log('Timetable page', response?.status(), await page.title());
+      if (!response?.ok()) throw Error('Islom.uz returned HTTP ' + response?.status());
       const title = page.locator('.taqvim-table-title');
       const rows = page.locator(table + ' tbody tr');
-      await rows.first().waitFor({ timeout: 60000 });
+      try { await rows.first().waitFor({ state: 'attached', timeout: 45000 }); }
+      catch (error) {
+        console.warn('Source page:', (await page.locator('body').innerText()).slice(0, 420));
+        throw error;
+      }
       const heading = await title.innerText();
       const year = Number(heading.match(/Ҳижрий\s+(\d{4})/i)?.[1]);
       if (!/Рамазон/i.test(heading) || !year) throw Error('Unexpected Ramadan heading: ' + heading);
