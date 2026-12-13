@@ -13,6 +13,29 @@ function save(key, val) { try { localStorage.setItem(key, val); } catch { /* Pri
 
 let data, season, selected, visibleMonth, today, heroState = '', manualDua = false;
 let city = saved('hilal-city') || 'Tashkent';
+let view = saved('hilal-view') === 'list' ? 'list' : 'grid';
+const systemTheme = matchMedia('(prefers-color-scheme: dark)');
+let themeChoice = saved('hilal-theme');
+function applyTheme() {
+  const night = themeChoice === 'night' || (themeChoice !== 'day' && systemTheme.matches);
+  document.documentElement.dataset.theme = night ? 'night' : 'day';
+  $('theme').setAttribute('aria-checked', String(night));
+  $('theme').title = night ? 'Switch to day mode' : 'Switch to night mode';
+  document.querySelector('meta[name=theme-color]').content = night ? '#081815' : '#f3f5ec';
+}
+$('theme').onclick = () => {
+  themeChoice = document.documentElement.dataset.theme === 'night' ? 'day' : 'night';
+  save('hilal-theme', themeChoice);
+  applyTheme();
+};
+systemTheme.addEventListener('change', applyTheme);
+window.addEventListener('storage', event => {
+  if (event.key === 'hilal-theme' || event.key === null) {
+    themeChoice = saved('hilal-theme');
+    applyTheme();
+  }
+});
+applyTheme();
 function setText(id, value) {
   const el = $(id);
   if (el.textContent !== value) el.textContent = value;
@@ -22,6 +45,55 @@ function selectDate(iso) {
   visibleMonth = iso.slice(0, 7);
   renderCalendar();
   renderTimes();
+}
+function focusedDate() {
+  return document.querySelector((view === 'list' ? '#schedule-list' : '#grid') + ' [aria-pressed="true"]');
+}
+function syncView() {
+  $('month-grid').hidden = view !== 'grid';
+  $('month-list').hidden = view !== 'list';
+  $('grid-view').setAttribute('aria-pressed', String(view === 'grid'));
+  $('list-view').setAttribute('aria-pressed', String(view === 'list'));
+}
+for (const option of ['grid', 'list']) {
+  $(option + '-view').onclick = () => {
+    view = option;
+    save('hilal-view', view);
+    syncView();
+    if (view === 'list') focusedDate()?.scrollIntoView({ block: 'nearest', container: 'nearest' });
+  };
+}
+syncView();
+function configureDate(button, row, index) {
+  button.type = 'button';
+  button.dataset.date = row.date;
+  button.tabIndex = row.date === selected ? 0 : -1;
+  button.setAttribute('aria-pressed', String(row.date === selected));
+  button.setAttribute('aria-label', dateLabel(row.date, displayLong) + ', Ramadan day ' + (index + 1));
+  if (row.date === today) button.setAttribute('aria-current', 'date');
+}
+for (const group of [$('grid'), $('schedule-list')]) {
+  group.addEventListener('click', event => {
+    const button = event.target.closest('[data-date]');
+    if (button) {
+      selectDate(button.dataset.date);
+      focusedDate().focus({ preventScroll: true });
+    }
+  });
+  group.addEventListener('keydown', event => {
+    if (!event.target.dataset.date || event.altKey || event.ctrlKey || event.metaKey) return;
+    const index = season.days.findIndex(row => row.date === event.target.dataset.date);
+    const stride = group === $('grid') ? 7 : 1;
+    const positions = {
+      ArrowLeft: index - 1, ArrowRight: index + 1, ArrowUp: index - stride,
+      ArrowDown: index + stride, Home: 0, End: season.days.length - 1
+    };
+    if (!Object.hasOwn(positions, event.key)) return;
+    event.preventDefault();
+    const target = Math.min(season.days.length - 1, Math.max(0, positions[event.key]));
+    selectDate(season.days[target].date);
+    focusedDate().focus();
+  });
 }
 function renderCalendar() {
   const dates = season.days.map(row => row.date);
@@ -38,14 +110,26 @@ function renderCalendar() {
     const item = document.createElement(dayIndex >= 0 ? 'button' : 'span');
     item.textContent = date.getUTCDate();
     if (dayIndex >= 0) {
-      item.setAttribute('aria-pressed', String(iso === selected));
-      item.setAttribute('aria-label', dateLabel(iso, displayLong) + ', Ramadan day ' + (dayIndex+1));
-      if (iso === today) item.setAttribute('aria-current', 'date');
-      item.onclick = () => { selectDate(iso); document.querySelector('#grid [aria-pressed="true"]')?.focus({ preventScroll: true }); };
+      configureDate(item, season.days[dayIndex], dayIndex);
     } else item.className = inside ? 'regular' : 'outside';
     fragment.append(item);
   }
   $('grid').replaceChildren(fragment);
+  const list = document.createDocumentFragment();
+  season.days.forEach((row, index) => {
+    if (!row.date.startsWith(visibleMonth)) return;
+    const button = document.createElement('button');
+    configureDate(button, row, index);
+    const [dawn, dusk] = row.times[city];
+    button.setAttribute('aria-label', button.getAttribute('aria-label') + ', Saharlik ' + dawn + ', Iftorlik ' + dusk);
+    for (const value of [dateLabel(row.date, { weekday: 'short', day: 'numeric', month: 'short' }), dawn, dusk]) {
+      const cell = document.createElement('span');
+      cell.textContent = value;
+      button.append(cell);
+    }
+    list.append(button);
+  });
+  $('schedule-list').replaceChildren(list);
   setText('month', dateLabel(visibleMonth + '-01', { month: 'long', year: 'numeric' }));
   $('prev').disabled = visibleMonth <= dates[0].slice(0, 7);
   $('next').disabled = visibleMonth >= dates.at(-1).slice(0, 7);
@@ -176,11 +260,86 @@ async function refresh() {
     }
   } finally { refreshing = false; }
 }
-$('city').addEventListener('change', e => {city = e.target.value;save('hilal-city',city);if (season) {renderTimes();tick();}});
+$('city').addEventListener('change', e => {
+  city = e.target.value;
+  save('hilal-city', city);
+  if (season) { renderCalendar(); renderTimes(); tick(); }
+});
 $('prev').onclick = () => changeMonth(-1);
 $('next').onclick = () => changeMonth(1);
 $('today').onclick = () => selectDate(today);
 document.querySelectorAll('summary').forEach(s => s.addEventListener('click',() => { manualDua = true; }));
+for (const button of document.querySelectorAll('[data-dua]')) {
+  const details = $(button.dataset.dua);
+  details.addEventListener('toggle', () => button.setAttribute('aria-expanded', String(details.open)));
+  button.onclick = () => {
+    manualDua = true;
+    details.open = !details.open;
+    if (details.open) details.querySelector('summary').focus();
+  };
+}
+for (const button of document.querySelectorAll('.copy-dua')) {
+  let reset;
+  button.onclick = async () => {
+    const content = [...button.parentElement.querySelectorAll('p')].map(p => p.textContent).join('\n\n');
+    let copied = false;
+    try {
+      await navigator.clipboard.writeText(content);
+      copied = true;
+    } catch {
+      const field = document.createElement('textarea');
+      field.value = content;
+      field.className = 'sr-only';
+      document.body.append(field);
+      field.select();
+      try { copied = document.execCommand('copy'); } catch {}
+      field.remove();
+      button.focus({ preventScroll: true });
+    }
+    const label = button.querySelector('span');
+    label.textContent = copied ? 'Copied' : 'Copy failed';
+    setText('feedback', copied ? button.closest('details').querySelector('summary').textContent.trim() + ' copied.' : 'Copy failed. Select the prayer text to copy it.');
+    clearTimeout(reset);
+    reset = setTimeout(() => { label.textContent = 'Copy'; }, 2200);
+  };
+}
+const focusDialog = $('focus-dialog');
+const focusToggle = $('focus-toggle');
+const hero = $('overview');
+let jumpOnClose = false;
+function focusMode(open) {
+  focusToggle.setAttribute('aria-expanded', String(open));
+  focusToggle.querySelector('use').setAttribute('href', open ? '#collapse' : '#expand');
+  focusToggle.querySelector('span').textContent = open ? 'Exit focus' : 'Focus timer';
+  document.body.classList.toggle('timer-open', open);
+}
+focusToggle.onclick = () => {
+  if (focusDialog.open) { focusDialog.close(); return; }
+  focusDialog.append(hero);
+  focusMode(true);
+  focusDialog.showModal();
+  focusToggle.focus();
+};
+function visitCalendar() {
+  if (season) {
+    const day = season.days.find(row => row.date === today) || season.days[0];
+    selectDate(day.date);
+  }
+  location.hash = 'calendar';
+  $('calendar').scrollIntoView({ block: 'start' });
+  focusedDate()?.focus({ preventScroll: true });
+}
+focusDialog.addEventListener('close', () => {
+  $('hero-host').append(hero);
+  focusMode(false);
+  if (jumpOnClose) { jumpOnClose = false; visitCalendar(); }
+  else focusToggle.focus({ preventScroll: true });
+});
+$('jump-to-day').onclick = event => {
+  event.preventDefault();
+  if (focusDialog.open) { jumpOnClose = true; focusDialog.close(); }
+  else visitCalendar();
+};
 function navState() {
   const target = location.hash || '#overview';
   document.querySelectorAll('nav a').forEach(a => {
