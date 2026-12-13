@@ -15,7 +15,7 @@
   document.querySelector('meta[name=theme-color]').content = dark ? '#081815' : '#f3f5ec';
 })();
 </script>
-<link rel="stylesheet" href="./style.css?v=night1"><script type="module" src="./app.js?v=night1"></script>
+<link rel="stylesheet" href="./style.css?v=lang1"><script type="module" src="./app.js?v=lang1"></script>
 </head>
 <body>
 <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -38,12 +38,12 @@
 <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 6v6l4 2"/></symbol>
 </svg>
 <div class="moonrise" aria-hidden="true"><div class="moonrise-orbit"></div><svg viewBox="0 0 164 164" class="moonrise-glyph"><defs><linearGradient id="moon-glaze" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#f5edbc"/><stop offset=".46" stop-color="#c7e6bf"/><stop offset="1" stop-color="#a8894b"/></linearGradient></defs><path class="moonrise-trace" pathLength="1" d="M103 25C67 32 51 70 68 99c14 25 49 32 73 12-14 33-56 44-85 23-38-27-32-90 12-106 12-4 23-5 35-3Z"/><path class="moonrise-star" d="m118 43 2.1 8.1 8 2.3-8 2.2-2.1 8.4-2.4-8.4-8-2.2 8-2.3Z"/></svg></div>
-<a class="skip" href="#overview">Skip to countdown</a>
+<a class="skip" href="#overview"><span data-i18n="skip">Skip to countdown</span></a>
 <header class="bar"><div class="shell bar-inner">
-<a class="brand" href="#overview" aria-label="Hilal home"><span class="brand-mark"><svg class="ico"><use href="#moon"/></svg></span>Hilal<span class="brand-dot">.</span></a>
-<nav aria-label="Main navigation"><a href="#overview" aria-current="location">Overview</a><a href="#calendar">Calendar</a><a href="#duas">Duas</a></nav>
-<div class="header-tools"><button id="theme" class="theme-switch" type="button" role="switch" aria-checked="false" aria-label="Night mode" title="Toggle night mode"><svg class="ico"><use href="#sun"/></svg><svg class="ico"><use href="#moon"/></svg></button>
-<label class="location"><svg class="ico"><use href="#pin"/></svg><select id="city" aria-label="City in Uzbekistan"><option>Tashkent</option></select><svg class="ico chevron"><use href="#down"/></svg></label></div>
+<a class="brand" href="#overview" aria-label="Hilal home" data-i18n-aria="home"><span class="brand-mark"><svg class="ico"><use href="#moon"/></svg></span>Hilal<span class="brand-dot">.</span></a>
+<nav aria-label="Main navigation" data-i18n-aria="navigation"><a href="#overview" aria-current="location"><span data-i18n="overview">Overview</span></a><a href="#calendar"><span data-i18n="calendar">Calendar</span></a><a href="#duas"><span data-i18n="duas">Duas</span></a></nav>
+<div class="header-tools"><label class="language-menu"><span id="language-code" aria-hidden="true">EN</span><svg class="ico" aria-hidden="true"><use href="#down"/></svg><select id="language" aria-label="Language" data-i18n-aria="language"><option value="uz" lang="uz">O‘zbekcha</option><option value="ru" lang="ru">Русский</option><option value="en" lang="en" selected>English</option></select></label><div class="preferences"><button id="theme" class="theme-switch" type="button" role="switch" aria-checked="false" aria-label="Night mode" data-i18n-aria="nightMode" title="Toggle night mode"><svg class="ico"><use href="#sun"/></svg><svg class="ico"><use href="#moon"/></svg></button>
+<label class="location"><svg class="ico"><use href="#pin"/></svg><select id="city" aria-label="City in Uzbekistan" data-i18n-aria="location"><option>Tashkent</option></select><svg class="ico chevron"><use href="#down"/></svg></label></div></div>
 </div></header>
 <main class="shell">
 <div id="hero-host"><section class="hero" id="overview" aria-labelledby="hero-title">
@@ -52,11 +52,11 @@
 <div class="hero-copy"><div class="season-tag"><span class="live-dot"></span><span id="season-tag">Ramadan countdown</span></div>
 <h1 id="hero-title">Awaiting <em>Ramadan.</em></h1>
 <p class="hero-sub" id="hero-sub">Time until the first fasting day in Uzbekistan.</p>
-<div class="countdown" role="timer" aria-label="Time remaining">
-<div class="digit"><b id="days">––</b><span>Days</span></div><i>:</i>
-<div class="digit"><b id="hours">––</b><span>Hours</span></div><i>:</i>
-<div class="digit"><b id="minutes">––</b><span>Minutes</span></div><i>:</i>
-<div class="digit"><b id="seconds">––</b><span>Seconds</span></div></div>
+<div class="countdown" role="timer" aria-label="Time remaining" data-i18n-aria="timer">
+<div class="digit"><b id="days">––</b><span data-i18n="days">Days</span></div><i>:</i>
+<div class="digit"><b id="hours">––</b><span data-i18n="hours">Hours</span></div><i>:</i>
+<div class="digit"><b id="minutes">––</b><span data-i18n="minutes">Minutes</span></div><i>:</i>
+<div class="digit"><b id="seconds">––</b><span data-i18n="seconds">Seconds</span></div></div>
 <a class="hero-date" id="jump-to-day" href="#calendar"><svg class="ico"><use href="#calendar-icon"/></svg><span id="hero-date">Loading the Ramadan calendar…</span><svg class="ico"><use href="#right"/></svg></a>
 </div></section></div>
 <dialog id="focus-dialog" aria-labelledby="hero-title"></dialog>
@@ -64,30 +64,30 @@
 <div id="load-error" role="status" hidden></div>
 <div class="dashboard">
 <section class="panel calendar-panel" id="calendar" aria-labelledby="calendar-title">
-<div class="section-head"><div class="section-title"><span class="icon-box"><svg class="ico"><use href="#calendar-icon"/></svg></span><h2 id="calendar-title">Ramadan calendar</h2></div>
-<div class="view-switch" role="group" aria-label="Calendar view"><button id="grid-view" aria-label="Calendar grid" title="Calendar grid" aria-pressed="true"><svg class="ico"><use href="#grid-icon"/></svg></button><button id="list-view" aria-label="Timetable list" title="Timetable list" aria-pressed="false"><svg class="ico"><use href="#list-icon"/></svg></button></div></div>
-<div class="calendar-bar"><h3 id="month">Calendar</h3><div class="switch-month"><button id="prev" aria-label="Previous month"><svg class="ico"><use href="#left"/></svg></button><button id="next" aria-label="Next month"><svg class="ico"><use href="#right"/></svg></button></div></div>
+<div class="section-head"><div class="section-title"><span class="icon-box"><svg class="ico"><use href="#calendar-icon"/></svg></span><h2 id="calendar-title"><span data-i18n="calendarTitle">Ramadan calendar</span></h2></div>
+<div class="view-switch" role="group" aria-label="Calendar view" data-i18n-aria="view"><button id="grid-view" aria-label="Calendar grid" data-i18n-aria="grid" title="Calendar grid" data-i18n-title="grid" aria-pressed="true"><svg class="ico"><use href="#grid-icon"/></svg></button><button id="list-view" aria-label="Timetable list" data-i18n-aria="list" title="Timetable list" data-i18n-title="list" aria-pressed="false"><svg class="ico"><use href="#list-icon"/></svg></button></div></div>
+<div class="calendar-bar"><h3 id="month"><span data-i18n="calendar">Calendar</span></h3><div class="switch-month"><button id="prev" aria-label="Previous month" data-i18n-aria="prev"><svg class="ico"><use href="#left"/></svg></button><button id="next" aria-label="Next month" data-i18n-aria="next"><svg class="ico"><use href="#right"/></svg></button></div></div>
 <div id="month-grid"><div class="weekday" aria-hidden="true"><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span></div>
-<div id="grid" class="calendar-grid" role="group" aria-label="Select a Ramadan date" aria-describedby="calendar-keys"></div>
-</div><div id="month-list" hidden><div class="table-labels"><span>Date</span><span>Saharlik</span><span>Iftorlik</span></div><div id="schedule-list" role="group" aria-label="Choose a day from the timetable" aria-describedby="calendar-keys"></div></div>
-<p class="sr-only" id="calendar-keys">Use the arrow keys to move between fasting dates. Home and End select the first and last days of Ramadan.</p>
-<div class="legend"><span><i class="swatch fasting"></i>Fasting day</span><span><i class="swatch selected"></i>Selected</span><button id="today" hidden>Back to today</button></div>
+<div id="grid" class="calendar-grid" role="group" aria-label="Select a Ramadan date" data-i18n-aria="chooseDate" aria-describedby="calendar-keys"></div>
+</div><div id="month-list" hidden><div class="table-labels"><span><span data-i18n="date">Date</span></span><span><span data-i18n="sahar">Saharlik</span></span><span><span data-i18n="iftar">Iftorlik</span></span></div><div id="schedule-list" role="group" aria-label="Choose a day from the timetable" data-i18n-aria="chooseRow" aria-describedby="calendar-keys"></div></div>
+<p class="sr-only" id="calendar-keys" data-i18n="keys">Use the arrow keys to move between fasting dates. Home and End select the first and last days of Ramadan.</p>
+<div class="legend"><span><i class="swatch fasting"></i><span data-i18n="fastingDay">Fasting day</span></span><span><i class="swatch selected"></i><span data-i18n="selected">Selected</span></span><button id="today" hidden><span data-i18n="today">Back to today</span></button></div>
 </section>
 <section class="panel times-panel" aria-labelledby="times-title">
-<div class="section-head"><div class="section-title"><span class="icon-box"><svg class="ico"><use href="#clock"/></svg></span><h2 id="times-title">Fasting times</h2></div><span class="day-tag" id="day-tag">Ramadan</span></div>
+<div class="section-head"><div class="section-title"><span class="icon-box"><svg class="ico"><use href="#clock"/></svg></span><h2 id="times-title"><span data-i18n="times">Fasting times</span></h2></div><span class="day-tag" id="day-tag">Ramadan</span></div>
 <p class="selected-date" id="selected-date">Select a date in the calendar</p>
 <div class="time-pair">
-<button type="button" class="time-card dawn" data-dua="dawn-dua" aria-controls="dawn-dua" aria-expanded="false" title="Read the saharlik intention"><span class="time-label"><svg class="ico"><use href="#rise"/></svg><b>Saharlik</b><svg class="ico card-arrow"><use href="#right"/></svg></span><strong id="sahar">––:––</strong><small>Suhoor ends</small></button>
-<button type="button" class="time-card dusk" data-dua="dusk-dua" aria-controls="dusk-dua" aria-expanded="false" title="Read the iftorlik dua"><span class="time-label"><svg class="ico"><use href="#set"/></svg><b>Iftorlik</b><svg class="ico card-arrow"><use href="#right"/></svg></span><strong id="iftar">––:––</strong><small>Break the fast</small></button></div>
-<div id="duas" class="duas"><h3><svg class="ico"><use href="#book"/></svg>Fasting duas</h3>
-<details id="dawn-dua"><summary>Saharlik intention <svg class="ico"><use href="#down"/></svg></summary><div class="dua-copy">
+<button type="button" class="time-card dawn" data-dua="dawn-dua" aria-controls="dawn-dua" aria-expanded="false" title="Read the saharlik intention" data-i18n-title="dawnTip"><span class="time-label"><svg class="ico"><use href="#rise"/></svg><b><span data-i18n="sahar">Saharlik</span></b><svg class="ico card-arrow"><use href="#right"/></svg></span><strong id="sahar">––:––</strong><small><span data-i18n="suhoorEnds">Suhoor ends</span></small></button>
+<button type="button" class="time-card dusk" data-dua="dusk-dua" aria-controls="dusk-dua" aria-expanded="false" title="Read the iftorlik dua" data-i18n-title="duskTip"><span class="time-label"><svg class="ico"><use href="#set"/></svg><b><span data-i18n="iftar">Iftorlik</span></b><svg class="ico card-arrow"><use href="#right"/></svg></span><strong id="iftar">––:––</strong><small><span data-i18n="breakFast">Break the fast</span></small></button></div>
+<div id="duas" class="duas"><h3><svg class="ico"><use href="#book"/></svg><span data-i18n="prayers">Fasting duas</span></h3>
+<details id="dawn-dua"><summary><span data-i18n="dawnPrayer">Saharlik intention</span> <svg class="ico"><use href="#down"/></svg></summary><div class="dua-copy">
 <p class="arabic" dir="rtl" lang="ar">نَوَيْتُ أَنْ أَصُومَ صَوْمَ شَهْرِ رَمَضَانَ مِنَ الْفَجْرِ إِلَى الْمَغْرِبِ خَالِصًا لِلَّهِ تَعَالَى</p>
-<p class="translit">Nawaytu an aṣūma ṣawma shahri Ramaḍāna mina-l-fajri ila-l-maghribi khāliṣan lillāhi taʿālā.</p>
-<p>I intend to fast this Ramadan from dawn until sunset, sincerely for Allah Most High.</p><a href="https://muslim.uz/ru/e/post/45889--15933" target="_blank" rel="noopener">Muslim Board of Uzbekistan ↗</a><button class="copy-dua" aria-label="Copy saharlik intention"><svg class="ico"><use href="#copy-icon"/></svg><span>Copy</span></button></div></details>
-<details id="dusk-dua"><summary>Iftorlik dua <svg class="ico"><use href="#down"/></svg></summary><div class="dua-copy">
-<p class="arabic" dir="rtl" lang="ar">ذَهَبَ الظَّمَأُ وَابْتَلَّتِ الْعُرُوقُ وَثَبَتَ الْأَجْرُ إِنْ شَاءَ اللَّهُ</p>
-<p class="translit">Dhahabaẓ-ẓamaʾu wabtallati-l-ʿurūqu wa thabata-l-ajru in shāʾ Allāh.</p>
-<p>The thirst has passed, the veins are refreshed, and the reward is assured, if Allah wills.</p><a href="https://sunnah.com/abudawud:2357" target="_blank" rel="noopener">Sunan Abi Dawud 2357 ↗</a><button class="copy-dua" aria-label="Copy iftorlik dua"><svg class="ico"><use href="#copy-icon"/></svg><span>Copy</span></button></div></details>
+<p class="translit" data-i18n="dawnReading">Nawaytu an aṣūma ṣawma shahri Ramaḍāna mina-l-fajri ila-l-maghribi khāliṣan lillāhi taʿālā.</p>
+<p data-i18n="dawnMeaning">I intend to fast this Ramadan from dawn until sunset, sincerely for Allah Most High.</p><a href="https://muslim.uz/ru/e/post/45889--15933" target="_blank" rel="noopener"><span data-i18n="board">Muslim Board of Uzbekistan</span> ↗</a><button class="copy-dua" aria-label="Copy saharlik intention" data-i18n-aria="copyDawn"><svg class="ico"><use href="#copy-icon"/></svg><span data-i18n="copy">Copy</span></button></div></details>
+<details id="dusk-dua"><summary><span data-i18n="duskPrayer">Iftorlik dua</span> <svg class="ico"><use href="#down"/></svg></summary><div class="dua-copy">
+<p class="arabic" dir="rtl" lang="ar">اللهُمَّ لَكَ صُمْتُ وَعَلَى رِزْقِكَ أَفْطَرْتُ</p>
+<p class="translit" data-i18n="duskReading">Allāhumma laka ṣumtu wa ʿalā rizqika afṭartu.</p>
+<p data-i18n="duskMeaning">O Allah, I fasted for You and broke my fast with what You provided.</p><a href="https://islom.uz/maqola/16208" target="_blank" rel="noopener">Islom.uz ↗</a><button class="copy-dua" aria-label="Copy iftorlik dua" data-i18n-aria="copyDusk"><svg class="ico"><use href="#copy-icon"/></svg><span data-i18n="copy">Copy</span></button></div></details>
 </div></section></div>
-<footer><div><span class="footer-star" aria-hidden="true">✧</span> Uzbekistan <span class="sep">/</span> UTC+5</div><p id="source-note"></p><a id="timing-source" href="https://islom.uz/taqvim/hijriy/9" target="_blank" rel="noopener"><span>Timetable from Islom.uz</span> <svg class="ico"><use href="#ext"/></svg></a></footer>
+<footer><div><span class="footer-star" aria-hidden="true">✧</span><span data-i18n="country">Uzbekistan</span><span class="sep">/</span> UTC+5</div><p id="source-note"></p><a id="timing-source" href="https://islom.uz/taqvim/hijriy/9" target="_blank" rel="noopener"><span>Timetable from Islom.uz</span> <svg class="ico"><use href="#ext"/></svg></a></footer>
 </main><div class="sr-only" id="feedback" role="status"></div></body></html>

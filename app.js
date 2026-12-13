@@ -1,9 +1,16 @@
+import { cityLabel, initialLanguage, locales, translate, uzbekDate } from './languages.js?v=lang1';
+
+let language = initialLanguage(saved('hilal-language'), navigator.languages || [navigator.language]);
+const t = (key, values) => translate(language, key, values);
 const $ = id => document.getElementById(id);
 const DAY = 86_400_000;
 const snapshotURL = 'https://raw.githubusercontent.com/hexaforge01/ramadan-calendar/main/data/calendar.json';
 const zone = 'Asia/Tashkent';
 const localDay = new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' });
-const dateLabel = (iso, opts) => new Intl.DateTimeFormat('en-GB', { timeZone: zone, ...opts }).format(new Date(iso + 'T12:00:00+05:00'));
+function dateLabel(iso, options) {
+  if (language === 'uz') return uzbekDate(iso, options);
+  return new Intl.DateTimeFormat(locales[language], { timeZone: zone, ...options }).format(new Date(iso + 'T12:00:00+05:00'));
+}
 const instant = (iso, clock = '00:00') => Date.parse(iso + 'T' + clock + ':00+05:00');
 const isoUTC = date => date.toISOString().slice(0, 10);
 const displayLong = { weekday: 'long', day: 'numeric', month: 'long' };
@@ -20,7 +27,7 @@ function applyTheme() {
   const night = themeChoice === 'night' || (themeChoice !== 'day' && systemTheme.matches);
   document.documentElement.dataset.theme = night ? 'night' : 'day';
   $('theme').setAttribute('aria-checked', String(night));
-  $('theme').title = night ? 'Switch to day mode' : 'Switch to night mode';
+  $('theme').title = t(night ? 'switchDay' : 'switchNight');
   document.querySelector('meta[name=theme-color]').content = night ? '#081815' : '#f3f5ec';
 }
 $('theme').onclick = () => {
@@ -69,7 +76,7 @@ function configureDate(button, row, index) {
   button.dataset.date = row.date;
   button.tabIndex = row.date === selected ? 0 : -1;
   button.setAttribute('aria-pressed', String(row.date === selected));
-  button.setAttribute('aria-label', dateLabel(row.date, displayLong) + ', Ramadan day ' + (index + 1));
+  button.setAttribute('aria-label', dateLabel(row.date, displayLong) + ', ' + t('ramadanDay', { n: index + 1 }));
   if (row.date === today) button.setAttribute('aria-current', 'date');
 }
 for (const group of [$('grid'), $('schedule-list')]) {
@@ -121,7 +128,7 @@ function renderCalendar() {
     const button = document.createElement('button');
     configureDate(button, row, index);
     const [dawn, dusk] = row.times[city];
-    button.setAttribute('aria-label', button.getAttribute('aria-label') + ', Saharlik ' + dawn + ', Iftorlik ' + dusk);
+    button.setAttribute('aria-label', button.getAttribute('aria-label') + ', ' + t('sahar') + ' ' + dawn + ', ' + t('iftar') + ' ' + dusk);
     for (const value of [dateLabel(row.date, { weekday: 'short', day: 'numeric', month: 'short' }), dawn, dusk]) {
       const cell = document.createElement('span');
       cell.textContent = value;
@@ -145,15 +152,15 @@ function changeMonth(direction) {
 function renderTimes() {
   const index = season.days.findIndex(row => row.date === selected);
   const [dawn, dusk] = season.days[index].times[city];
-  setText('day-tag', 'Day ' + String(index+1).padStart(2, '0'));
+  setText('day-tag', t('dayTag', { n: String(index+1).padStart(2, '0') }));
   const row = season.days[index];
   const official = row.boardTashkent && city === 'Tashkent';
   const link = $('timing-source');
   link.href = official ? 'https://muslim.uz/uz' : row.calculated ? 'https://aladhan.com/calculation-methods' : 'https://islom.uz/taqvim/hijriy/9';
-  link.querySelector('span').textContent = official ? 'Times from the Muslim Board' : row.calculated ? 'Calculated times · AlAdhan' : 'Timetable from Islom.uz';
+  link.querySelector('span').textContent = t(official ? 'sourceBoard' : row.calculated ? 'sourceCalc' : 'sourceIslom');
   setText('sahar', dawn);
   setText('iftar', dusk);
-  setText('selected-date', dateLabel(selected, displayLong) + ' · ' + city);
+  setText('selected-date', dateLabel(selected, displayLong) + ' · ' + cityLabel(language, city));
 }
 function rebuild(now, changed = false) {
   const lastToday = today;
@@ -161,11 +168,9 @@ function rebuild(now, changed = false) {
   const active = data.seasons.find(s => s.days.at(-1).date >= today);
   if (!active) {
     season = null;
-    $('load-error').hidden = false;
-    $('load-error').innerHTML = 'A new timetable is due. <a href="https://islom.uz/taqvim/hijriy/9">View the latest on Islom.uz</a>.';
+    showCalendarError('stale');
     document.querySelector('.countdown').hidden = true;
     document.querySelector('.dashboard').hidden = true;
-    setText('hero-date', 'Awaiting a refreshed timetable.');
     return;
   }
   $('load-error').hidden = true;
@@ -186,32 +191,27 @@ function tick() {
   if (!season) return;
   const first = season.days[0].date;
   const index = season.days.findIndex(row => row.date === today);
-  let target = instant(first), state = 'before', title = 'Awaiting <em>Ramadan.</em>';
-  let sub = 'Time until the first fasting day in Uzbekistan.';
-  let info = 'Expected first fast · ' + dateLabel(first, { ...displayLong, year:'numeric' });
+  let target = instant(first), state = 'before';
   if (index >= 0) {
-    const day = season.days[index];
-    const [dawn, dusk] = day.times[city];
+    const [dawn, dusk] = season.days[index].times[city];
     if (+now < instant(today, dawn)) {
-      state = 'dawn'; target = instant(today,dawn); title = 'Until <em>saharlik ends.</em>';
-      sub = 'Time left for the pre-dawn meal in ' + city + '.';
+      state = 'dawn'; target = instant(today, dawn);
     } else if (+now < instant(today, dusk)) {
-      state = 'dusk'; target = instant(today,dusk); title = 'Until <em>iftorlik.</em>';
-      sub = 'Time until you can break today’s fast in ' + city + '.';
+      state = 'dusk'; target = instant(today, dusk);
     } else if (season.days[index+1]) {
-      state = 'night'; const next = season.days[index+1]; target = instant(next.date,next.times[city][0]);
-      title = 'Until <em>next saharlik.</em>'; sub = 'Time until tomorrow’s pre-dawn meal ends in ' + city + '.';
-    } else {
-      state = 'complete'; title = 'Fast <em>complete.</em>'; sub = 'The final iftorlik of this Ramadan has arrived in ' + city + '.';
-    }
-    info = 'Ramadan day ' + (index+1) + ' · ' + dateLabel(today, displayLong);
+      const next = season.days[index+1];
+      state = 'night'; target = instant(next.date, next.times[city][0]);
+    } else state = 'complete';
   }
-  const key = [season.year, city, today, state].join('/');
+  const key = [language, season.year, city, today, state].join('/');
   if (key !== heroState) {
     heroState = key;
-    $('hero-title').innerHTML = title;
-    setText('hero-sub', sub);
-    setText('season-tag', 'Ramadan ' + season.year + ' AH');
+    $('hero-title').innerHTML = t(state + 'Title');
+    setText('hero-sub', t(state + 'Sub', { city: cityLabel(language, city) }));
+    setText('season-tag', t('season', { year: season.year }));
+    const info = index >= 0
+      ? t('ramadanDay', { n: index + 1 }) + ' · ' + dateLabel(today, displayLong)
+      : t('firstFast') + ' · ' + dateLabel(first, { ...displayLong, year: 'numeric' });
     setText('hero-date', info);
     document.querySelector('.countdown').hidden = state === 'complete';
     if (index >= 0 && !manualDua) {
@@ -229,11 +229,10 @@ function acceptSnapshot(value) {
   if (data && Date.parse(value.checkedAt) <= Date.parse(data.checkedAt)) return true;
   data = value;
   if (!data.cities.includes(city)) city = 'Tashkent';
-  $('city').replaceChildren(...data.cities.map(name => new Option(name,name,false,name === city)));
+  renderCityOptions();
   rebuild(new Date(),true);
   tick();
-  const checked = new Intl.DateTimeFormat('en-GB',{ timeZone:zone, ...displayShort }).format(new Date(data.checkedAt));
-  setText('source-note',(data.calendarSource ? 'Muslim Board calendar checked ' : 'Timetable checked ') + checked + ' · Dates follow local moon sighting.');
+  renderSourceNote();
   return true;
 }
 async function readSnapshot(url) {
@@ -253,9 +252,7 @@ async function refresh() {
   } catch {
     try { await readSnapshot('./data/calendar.json'); } catch {
       if (!data) {
-        $('load-error').hidden = false;
-        $('load-error').innerHTML = 'The timetable could not load. <a href="https://islom.uz/taqvim/hijriy/9">Open Islom.uz</a> or reload to try again.';
-        setText('hero-date','Timetable unavailable');
+        showCalendarError('failed');
       }
     }
   } finally { refreshing = false; }
@@ -297,10 +294,10 @@ for (const button of document.querySelectorAll('.copy-dua')) {
       button.focus({ preventScroll: true });
     }
     const label = button.querySelector('span');
-    label.textContent = copied ? 'Copied' : 'Copy failed';
-    setText('feedback', copied ? button.closest('details').querySelector('summary').textContent.trim() + ' copied.' : 'Copy failed. Select the prayer text to copy it.');
+    label.textContent = t(copied ? 'copied' : 'copyFailed');
+    setText('feedback', copied ? button.closest('details').querySelector('summary').textContent.trim() + ' · ' + t('copied') : t('copyHint'));
     clearTimeout(reset);
-    reset = setTimeout(() => { label.textContent = 'Copy'; }, 2200);
+    reset = setTimeout(() => { label.textContent = t('copy'); }, 2200);
   };
 }
 const focusDialog = $('focus-dialog');
@@ -310,7 +307,7 @@ let jumpOnClose = false;
 function focusMode(open) {
   focusToggle.setAttribute('aria-expanded', String(open));
   focusToggle.querySelector('use').setAttribute('href', open ? '#collapse' : '#expand');
-  focusToggle.querySelector('span').textContent = open ? 'Exit focus' : 'Focus timer';
+  focusToggle.querySelector('span').textContent = t(open ? 'exitFocus' : 'focus');
   document.body.classList.toggle('timer-open', open);
 }
 focusToggle.onclick = () => {
@@ -348,6 +345,64 @@ function navState() {
   });
   if (target === '#duas' && !$('dawn-dua').open && !$('dusk-dua').open) $('dawn-dua').open = true;
 }
+function renderCityOptions() {
+  const names = data?.cities || [city];
+  $('city').replaceChildren(...names.map(name => new Option(cityLabel(language, name), name, false, name === city)));
+}
+function renderSourceNote() {
+  const date = dateLabel(localDay.format(new Date(data.checkedAt)), displayShort);
+  setText('source-note', t(data.calendarSource ? 'checkedBoard' : 'checked', { date }) + ' · ' + t('moonSighting'));
+}
+function showCalendarError(reason) {
+  const error = $('load-error');
+  error.hidden = false;
+  error.dataset.reason = reason;
+  const link = document.createElement('a');
+  link.href = 'https://islom.uz/taqvim/hijriy/9';
+  link.textContent = t('openSource');
+  error.replaceChildren(t(reason) + ' ', link);
+  setText('hero-date', t('unavailable'));
+}
+function renderLanguage() {
+  document.documentElement.lang = language;
+  document.title = t('pageTitle');
+  document.querySelector('meta[name=description]').content = t('description');
+  $('language').value = language;
+  setText('language-code', language.toUpperCase());
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-aria]').forEach(el => el.setAttribute('aria-label', t(el.dataset.i18nAria)));
+  document.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = t(el.dataset.i18nTitle); });
+  const weekdays = {
+    en: ['Mo','Tu','We','Th','Fr','Sa','Su'],
+    uz: ['Du','Se','Ch','Pa','Ju','Sh','Ya'],
+    ru: ['Пн','Вт','Ср','Чт','Пт','Сб','Вс']
+  };
+  document.querySelectorAll('.weekday span').forEach((el, index) => { el.textContent = weekdays[language][index]; });
+  setText('feedback', '');
+  applyTheme();
+  focusMode(focusDialog.open);
+  renderCityOptions();
+  if (data) renderSourceNote();
+  if (season) {
+    renderCalendar(); renderTimes(); tick();
+  } else {
+    $('hero-title').innerHTML = t('beforeTitle');
+    setText('hero-sub', t('beforeSub'));
+    setText('hero-date', t('loading'));
+    setText('season-tag', t('seasonLabel'));
+    setText('selected-date', t('selectHint'));
+    setText('month', t('calendar'));
+    setText('day-tag', t('monthName'));
+    $('timing-source').querySelector('span').textContent = t('sourceIslom');
+    if (!$('load-error').hidden) showCalendarError($('load-error').dataset.reason);
+  }
+}
+$('language').addEventListener('change', event => {
+  language = initialLanguage(event.target.value, []);
+  save('hilal-language', language);
+  renderLanguage();
+});
+renderLanguage();
 window.addEventListener('hashchange',navState);
 navState();
 try { const cached = saved('hilal-calendar-v1'); if (cached) acceptSnapshot(JSON.parse(cached)); } catch { /* Load the published snapshot instead. */ }
