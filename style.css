@@ -22,3 +22,25 @@ footer{gap:16px;color:var(--muted);font-size:11px;padding:22px 2px 35px}footer>d
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:after,*:before{transition:none!important}}
 [hidden]{display:none!important}
 @media(min-width:761px){.hero-art{inset:0 0 0 auto;height:100%;width:auto;aspect-ratio:1.5;background-size:cover;mask-image:linear-gradient(90deg,transparent,#000c 30%,#000 56%)}}
+@media(max-width:540px){.hero-art{mask-image:linear-gradient(90deg,transparent 13%,#000 51%),linear-gradient(to bottom,#000 5%,#000b 56%,transparent 78%);mask-composite:intersect}}
+/* One short moonrise on entry. Content and navigation stay interactive throughout. */
+.moonrise{display:none}
+@media(prefers-reduced-motion:no-preference){
+  .moonrise{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;z-index:8;overflow:hidden;contain:strict;background:radial-gradient(ellipse at 50% 55%,#214e3c,#092b22 48%,#061d18);animation:part-sky .53s .84s cubic-bezier(.34,0,.26,1) both}
+  .moonrise-glyph{position:relative;width:clamp(108px,15vw,160px);filter:drop-shadow(0 0 17px #bdd59c40);animation:moon-lift 1.29s ease-out both}
+  .moonrise-trace{fill:url(#moon-glaze);stroke:#e5e6b6;stroke-width:1.6;stroke-dasharray:1;animation:trace-moon .83s cubic-bezier(.42,.02,.18,1) both}
+  .moonrise-star{fill:#f4e6aa;transform-origin:118px 53px;animation:kindle-star .45s .37s both}
+  .moonrise-orbit{position:absolute;left:50%;top:50%;width:clamp(150px,22vw,240px);aspect-ratio:1;border-radius:50%;border:1px solid #d8e4af38;animation:orbit-light 1.15s ease-out both}
+  .hero-art{animation:landscape-arrives 1.8s .18s cubic-bezier(.2,.65,.25,1) both;transform-origin:72% 65%}
+  .hero .digit{animation:glass-arrives .54s cubic-bezier(.18,.65,.24,1) both}
+  .digit:nth-of-type(1){animation-delay:.87s}.digit:nth-of-type(2){animation-delay:.94s}.digit:nth-of-type(3){animation-delay:1.01s}.digit:nth-of-type(4){animation-delay:1.08s}
+  .panel{animation:glass-arrives .52s 1.04s both}.times-panel{animation-delay:1.12s}
+  body:focus-within .moonrise{visibility:hidden}
+  @keyframes trace-moon{0%{stroke-dashoffset:1;fill-opacity:0}58%{fill-opacity:0}100%{stroke-dashoffset:0;fill-opacity:1}}
+  @keyframes moon-lift{from{transform:translateY(7px) rotate(-8deg) scale(.91)}to{transform:translateY(-3px) rotate(0) scale(1.03)}}
+  @keyframes kindle-star{from{opacity:0;transform:scale(.12) rotate(-30deg)}75%{transform:scale(1.14) rotate(4deg)}to{opacity:1;transform:scale(1)}}
+  @keyframes orbit-light{from{opacity:0;transform:translate(-50%,-50%) scale(.61)}48%{opacity:.85}to{opacity:0;transform:translate(-50%,-50%) scale(1.21)}}
+  @keyframes part-sky{0%{opacity:1;visibility:visible}100%{opacity:0;visibility:hidden}}
+  @keyframes glass-arrives{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes landscape-arrives{from{transform:scale(1.055) translateY(5px)}to{transform:scale(1) translateY(0)}}
+}

@@ -62,6 +62,11 @@ function renderTimes() {
   const index = season.days.findIndex(row => row.date === selected);
   const [dawn, dusk] = season.days[index].times[city];
   setText('day-tag', 'Day ' + String(index+1).padStart(2, '0'));
+  const row = season.days[index];
+  const official = row.boardTashkent && city === 'Tashkent';
+  const link = $('timing-source');
+  link.href = official ? 'https://muslim.uz/uz' : row.calculated ? 'https://aladhan.com/calculation-methods' : 'https://islom.uz/taqvim/hijriy/9';
+  link.querySelector('span').textContent = official ? 'Times from the Muslim Board' : row.calculated ? 'Calculated times · AlAdhan' : 'Timetable from Islom.uz';
   setText('sahar', dawn);
   setText('iftar', dusk);
   setText('selected-date', dateLabel(selected, displayLong) + ' · ' + city);
@@ -144,7 +149,7 @@ function acceptSnapshot(value) {
   rebuild(new Date(),true);
   tick();
   const checked = new Intl.DateTimeFormat('en-GB',{ timeZone:zone, ...displayShort }).format(new Date(data.checkedAt));
-  setText('source-note','Timetable checked ' + checked + ' · Dates follow local moon sighting.');
+  setText('source-note',(data.calendarSource ? 'Muslim Board calendar checked ' : 'Timetable checked ') + checked + ' · Dates follow local moon sighting.');
   return true;
 }
 async function readSnapshot(url) {
