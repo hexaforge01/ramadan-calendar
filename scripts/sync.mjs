@@ -1,3 +1,4 @@
+import { boardFallback } from './board.mjs';
 import { chromium } from 'playwright';
 import { mkdir, writeFile, rename } from 'node:fs/promises';
 
@@ -89,11 +90,17 @@ try {
     } finally { await page.close(); }
   }
 
-  const current = await readSeason(new Date());
-  const following = await readSeason(new Date(Date.parse(current.days[0].date + 'T12:00:00Z') + 355 * dayMilliseconds));
-  const gap = (Date.parse(following.days[0].date) - Date.parse(current.days[0].date))/dayMilliseconds;
-  if (following.year !== current.year + 1 || gap < 353 || gap > 356) throw Error('Unexpected interval between seasons');
-  const snapshot = { version: 1, source, checkedAt: new Date().toISOString(), cities: Object.keys(cities), seasons: [current, following] };
+  let snapshot;
+  try {
+    const current = await readSeason(new Date());
+    const following = await readSeason(new Date(Date.parse(current.days[0].date + 'T12:00:00Z') + 355 * dayMilliseconds));
+    const gap = (Date.parse(following.days[0].date) - Date.parse(current.days[0].date))/dayMilliseconds;
+    if (following.year !== current.year + 1 || gap < 353 || gap > 356) throw Error('Unexpected interval between seasons');
+    snapshot = { version: 1, source, checkedAt: new Date().toISOString(), cities: Object.keys(cities), seasons: [current, following] };
+  } catch (error) {
+    console.warn('Full table unavailable:', error.message);
+    snapshot = await boardFallback(browser);
+  }
   await mkdir('data', { recursive: true });
   await writeFile('data/calendar.tmp', JSON.stringify(snapshot) + '\n');
   await rename('data/calendar.tmp', 'data/calendar.json');
