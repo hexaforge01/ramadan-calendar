@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f3f5ec">
+<meta name="description" content="Count down to Ramadan and explore the saharlik and iftorlik timetable for twelve cities in Uzbekistan.">
+<title>Hilal · Ramadan calendar for Uzbekistan</title>
+<link rel="icon" href="./assets/mark.svg"><link rel="preload" href="./assets/crescent.webp" as="image">
+<link rel="stylesheet" href="./style.css"><script type="module" src="./app.js"></script>
+</head>
+<body>
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<symbol id="moon" viewBox="0 0 24 24"><path d="M19.5 16.8A8.7 8.7 0 0 1 8.1 4.2a9 9 0 1 0 11.4 12.6Z"/><path d="m17.5 3 .6 1.8 1.9.7-1.9.6-.6 1.9-.7-1.9-1.8-.6 1.8-.7Z"/></symbol>
+<symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.4"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="left" viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6"/></symbol>
+<symbol id="right" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></symbol>
+<symbol id="calendar-icon" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="15" rx="3"/><path d="M7.5 3v5m9-5v5m-13 3h17"/></symbol>
+<symbol id="rise" viewBox="0 0 24 24"><path d="M2 17h20M4 20h16M6.5 17a5.5 5.5 0 0 1 11 0M12 4v6m-2.5-3.5L12 4l2.5 2.5M3 11l2 1.5M21 11l-2 1.5"/></symbol>
+<symbol id="set" viewBox="0 0 24 24"><path d="M2 17h20M4 20h16M6.5 17a5.5 5.5 0 0 1 11 0M12 3v6m-2.5-2.5L12 9l2.5-2.5M3 11l2 1.5M21 11l-2 1.5"/></symbol>
+<symbol id="book" viewBox="0 0 24 24"><path d="M3 5.5c3.5-.8 6.5.2 9 2 2.5-1.8 5.5-2.8 9-2v13c-3.5-.8-6.5.2-9 2-2.5-1.8-5.5-2.8-9-2Zm9 2v13"/></symbol>
+<symbol id="ext" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></symbol>
+<symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 6v6l4 2"/></symbol>
+</svg>
+<a class="skip" href="#overview">Skip to countdown</a>
+<header class="bar"><div class="shell bar-inner">
+<a class="brand" href="#overview" aria-label="Hilal home"><span class="brand-mark"><svg class="ico"><use href="#moon"/></svg></span>Hilal<span class="brand-dot">.</span></a>
+<nav aria-label="Main navigation"><a href="#overview" aria-current="location">Overview</a><a href="#calendar">Calendar</a><a href="#duas">Duas</a></nav>
+<label class="location"><svg class="ico"><use href="#pin"/></svg><select id="city" aria-label="City in Uzbekistan"><option>Tashkent</option></select><svg class="ico chevron"><use href="#down"/></svg></label>
+</div></header>
+<main class="shell">
+<section class="hero" id="overview" aria-labelledby="hero-title">
+<div class="hero-art" aria-hidden="true"></div>
+<div class="hero-copy"><div class="season-tag"><span class="live-dot"></span><span id="season-tag">Ramadan countdown</span></div>
+<h1 id="hero-title">Awaiting <em>Ramadan.</em></h1>
+<p class="hero-sub" id="hero-sub">Time until the first fasting day in Uzbekistan.</p>
+<div class="countdown" role="timer" aria-label="Time remaining">
+<div class="digit"><b id="days">––</b><span>Days</span></div><i>:</i>
+<div class="digit"><b id="hours">––</b><span>Hours</span></div><i>:</i>
+<div class="digit"><b id="minutes">––</b><span>Minutes</span></div><i>:</i>
+<div class="digit"><b id="seconds">––</b><span>Seconds</span></div></div>
+<p class="hero-date"><svg class="ico"><use href="#calendar-icon"/></svg><span id="hero-date">Loading the Ramadan calendar…</span></p>
+</div></section>
+<noscript><p>Enable JavaScript for the countdown and city selector. <a href="https://islom.uz/taqvim/hijriy/9">View the Islom.uz timetable</a>.</p></noscript>
+<div id="load-error" role="status" hidden></div>
+<div class="dashboard">
+<section class="panel calendar-panel" id="calendar" aria-labelledby="calendar-title">
+<div class="section-head"><div class="section-title"><span class="icon-box"><svg class="ico"><use href="#calendar-icon"/></svg></span><h2 id="calendar-title">Ramadan calendar</h2></div></div>
+<div class="calendar-bar"><h3 id="month">Calendar</h3><div class="switch-month"><button id="prev" aria-label="Previous month"><svg class="ico"><use href="#left"/></svg></button><button id="next" aria-label="Next month"><svg class="ico"><use href="#right"/></svg></button></div></div>
+<div class="weekday" aria-hidden="true"><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span></div>
+<div id="grid" class="calendar-grid" role="group" aria-label="Select a Ramadan date"></div>
+<div class="legend"><span><i class="swatch fasting"></i>Fasting day</span><span><i class="swatch selected"></i>Selected</span><button id="today" hidden>Back to today</button></div>
+</section>
+<section class="panel times-panel" aria-labelledby="times-title">
+<div class="section-head"><div class="section-title"><span class="icon-box"><svg class="ico"><use href="#clock"/></svg></span><h2 id="times-title">Fasting times</h2></div><span class="day-tag" id="day-tag">Ramadan</span></div>
+<p class="selected-date" id="selected-date">Select a date in the calendar</p>
+<div class="time-pair">
+<div class="time-card dawn"><div class="time-label"><svg class="ico"><use href="#rise"/></svg><h3>Saharlik</h3></div><strong id="sahar">––:––</strong><small>Suhoor ends</small></div>
+<div class="time-card dusk"><div class="time-label"><svg class="ico"><use href="#set"/></svg><h3>Iftorlik</h3></div><strong id="iftar">––:––</strong><small>Break the fast</small></div></div>
+<div id="duas" class="duas"><h3><svg class="ico"><use href="#book"/></svg>Fasting duas</h3>
+<details id="dawn-dua"><summary>Saharlik intention <svg class="ico"><use href="#down"/></svg></summary><div class="dua-copy">
+<p class="arabic" dir="rtl" lang="ar">نَوَيْتُ أَنْ أَصُومَ صَوْمَ شَهْرِ رَمَضَانَ مِنَ الْفَجْرِ إِلَى الْمَغْرِبِ خَالِصًا لِلَّهِ تَعَالَى</p>
+<p class="translit">Nawaytu an aṣūma ṣawma shahri Ramaḍāna mina-l-fajri ila-l-maghribi khāliṣan lillāhi taʿālā.</p>
+<p>I intend to fast this Ramadan from dawn until sunset, sincerely for Allah Most High.</p><a href="https://muslim.uz/ru/e/post/45889--15933" target="_blank" rel="noopener">Muslim Board of Uzbekistan ↗</a></div></details>
+<details id="dusk-dua"><summary>Iftorlik dua <svg class="ico"><use href="#down"/></svg></summary><div class="dua-copy">
+<p class="arabic" dir="rtl" lang="ar">ذَهَبَ الظَّمَأُ وَابْتَلَّتِ الْعُرُوقُ وَثَبَتَ الْأَجْرُ إِنْ شَاءَ اللَّهُ</p>
+<p class="translit">Dhahabaẓ-ẓamaʾu wabtallati-l-ʿurūqu wa thabata-l-ajru in shāʾ Allāh.</p>
+<p>The thirst has passed, the veins are refreshed, and the reward is assured, if Allah wills.</p><a href="https://sunnah.com/abudawud:2357" target="_blank" rel="noopener">Sunan Abi Dawud 2357 ↗</a></div></details>
+</div></section></div>
+<footer><div><span class="footer-star" aria-hidden="true">✧</span> Uzbekistan <span class="sep">/</span> UTC+5</div><p id="source-note"></p><a href="https://islom.uz/taqvim/hijriy/9" target="_blank" rel="noopener">Timetable from Islom.uz <svg class="ico"><use href="#ext"/></svg></a></footer>
+</main></body></html>
