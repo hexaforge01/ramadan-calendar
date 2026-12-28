@@ -1,6 +1,7 @@
 import { boardFallback } from './board.mjs';
 import { chromium } from 'playwright';
-import { mkdir, writeFile, rename } from 'node:fs/promises';
+import { mkdir, readFile, writeFile, rename } from 'node:fs/promises';
+import { setTimeout as delay } from 'node:timers/promises';
 
 const source = 'https://islom.uz/taqvim/hijriy/9';
 const cities = {
@@ -14,12 +15,36 @@ const dayMilliseconds = 86_400_000;
 const table = '.taqvim-table--desktop';
 
 async function islom(path) {
-  const response = await fetch('https://new.islom.uz/api/v1/' + path, {
-    headers: { Accept: 'application/json' },
-    signal: AbortSignal.timeout(20000),
+  for (let attempt = 1; ; attempt++) {
+    let response;
+    try {
+      response = await fetch('https://new.islom.uz/api/v1/' + path, {
+        headers: { Accept: 'application/json' },
+        signal: AbortSignal.timeout(20000),
+      });
+      if (!response.ok) throw Error('Islom.uz HTTP ' + response.status + ' for ' + path);
+      return await response.json();
+    } catch (error) {
+      if (attempt >= 3 || (response && response.status < 500)) throw error;
+      console.warn('Retrying Islom.uz request:', path, error.message);
+      await delay(2000 * attempt);
+    }
+  }
+}
+
+async function savedDates() {
+  // Preserve the date ranges only. Every time must still come from a fresh API response.
+  const saved = JSON.parse(await readFile('data/calendar.json', 'utf8'));
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tashkent' }).format(new Date());
+  const seasons = saved.seasons.map(({ year, days }) => {
+    if (!Number.isInteger(year) || ![29, 30].includes(days.length) ||
+        !days.every(({ date }, i) => /^\d{4}-\d\d-\d\d$/.test(date) &&
+          Date.parse(date) === Date.parse(days[0].date) + i * dayMilliseconds))
+      throw Error('Invalid saved Ramadan dates');
+    return { year, days: days.map(({ date }) => ({ date, times: {} })) };
   });
-  if (!response.ok) throw Error('Islom.uz HTTP ' + response.status + ' for ' + path);
-  return response.json();
+  if (!seasons.some(s => s.days.at(-1).date >= today)) throw Error('Saved Ramadan dates have expired');
+  return { datesCheckedAt: saved.datesCheckedAt ?? saved.checkedAt, seasons };
 }
 
 // These are the same region IDs and date ranges the Islom.uz timetable uses.
@@ -130,7 +155,12 @@ try {
     calendar = { seasons: [current, following] };
   } catch (error) {
     console.warn('Full table unavailable:', error.message);
-    calendar = await boardFallback(browser);
+    try {
+      calendar = await boardFallback(browser);
+    } catch (dateError) {
+      console.warn('Keeping verified Ramadan dates:', dateError.message);
+      calendar = await savedDates();
+    }
   }
   await fillFastingTimes(calendar.seasons);
   const snapshot = { version: 1, source, checkedAt: new Date().toISOString(), cities: Object.keys(cities), ...calendar };
