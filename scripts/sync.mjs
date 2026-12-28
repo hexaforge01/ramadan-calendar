@@ -9,6 +9,12 @@ const cities = {
   Fergana: 'Фарғона', Namangan: 'Наманган', Nukus: 'Нукус', Khiva: 'Хива',
   Jizzakh: 'Жиззах', Navoi: 'Навоий', Termez: 'Термиз', Urgench: 'Урганч',
 };
+// Verified against https://new.islom.uz/api/v1/regions on 2026-12-28.
+// The region directory and the prayer-time ranges can be unavailable independently.
+const savedRegionIds = {
+  Tashkent: 27, Samarkand: 18, Bukhara: 4, Andijan: 1, Fergana: 37, Namangan: 15,
+  Nukus: 16, Khiva: 21, Jizzakh: 9, Navoi: 14, Termez: 74, Urgench: 78,
+};
 const months = 'январь февраль март апрель май июнь июль август сентябрь октябрь ноябрь декабрь'.split(' ');
 const weekdays = 'якшанба душанба сешанба чоршанба пайшанба жума шанба'.split(' ');
 const dayMilliseconds = 86_400_000;
@@ -22,7 +28,11 @@ async function islom(path) {
         headers: { Accept: 'application/json' },
         signal: AbortSignal.timeout(20000),
       });
-      if (!response.ok) throw Error('Islom.uz HTTP ' + response.status + ' for ' + path);
+      if (!response.ok) {
+        const error = Error('Islom.uz HTTP ' + response.status + ' for ' + path);
+        error.status = response.status;
+        throw error;
+      }
       return await response.json();
     } catch (error) {
       if (attempt >= 3 || (response && response.status < 500)) throw error;
@@ -50,12 +60,19 @@ async function savedDates() {
 // These are the same region IDs and date ranges the Islom.uz timetable uses.
 // Reading each response directly avoids racing the city selector and its previous rows.
 async function fillFastingTimes(seasons) {
-  const regions = await islom('regions');
+  let regions;
+  try {
+    regions = await islom('regions');
+    if (!Array.isArray(regions)) throw Error('Invalid region list');
+  } catch (error) {
+    if (!error.status && !['TimeoutError', 'TypeError'].includes(error.name)) throw error;
+    console.warn('Using previously verified Islom.uz region IDs:', error.message);
+  }
   const used = new Set();
   for (const [city, name] of Object.entries(cities)) {
-    const matches = regions.filter(r => r.country === 'UZ' && r.name === name && r.status === 1);
-    const id = matches[0]?.id;
-    if (matches.length !== 1 || !Number.isInteger(id) || used.has(id))
+    const matches = regions?.filter(r => r.country === 'UZ' && r.name === name && r.status === 1);
+    const id = matches ? matches[0]?.id : savedRegionIds[city];
+    if ((matches && matches.length !== 1) || !Number.isInteger(id) || used.has(id))
       throw Error('Missing or ambiguous Islom.uz region for ' + city);
     used.add(id);
     for (const { days } of seasons) {
@@ -162,9 +179,24 @@ try {
       calendar = await savedDates();
     }
   }
-  await fillFastingTimes(calendar.seasons);
-  const snapshot = { version: 1, source, checkedAt: new Date().toISOString(), cities: Object.keys(cities), ...calendar };
-  await mkdir('data', { recursive: true });
-  await writeFile('data/calendar.tmp', JSON.stringify(snapshot) + '\n');
-  await rename('data/calendar.tmp', 'data/calendar.json');
+  try {
+    await fillFastingTimes(calendar.seasons);
+  } catch (error) {
+    // An inaccessible runner may retain a recent complete snapshot, but must never
+    // record a successful check or republish old times with a new timestamp.
+    if (error.status !== 403 || !process.env.GITHUB_ACTIONS) throw error;
+    const prior = JSON.parse(await readFile('data/calendar.json', 'utf8'));
+    const age = Date.now() - Date.parse(prior.checkedAt);
+    if (!(age >= 0 && age < 2 * dayMilliseconds) || prior.source !== source ||
+        prior.seasons.some(s => s.days.some(d => d.calculated || d.boardTashkent))) throw error;
+    await savedDates();
+    console.warn('::warning::Islom.uz declined the runner request. No refresh published. Last verification: ' + prior.checkedAt);
+    calendar = null;
+  }
+  if (calendar) {
+    const snapshot = { version: 1, source, checkedAt: new Date().toISOString(), cities: Object.keys(cities), ...calendar };
+    await mkdir('data', { recursive: true });
+    await writeFile('data/calendar.tmp', JSON.stringify(snapshot) + '\n');
+    await rename('data/calendar.tmp', 'data/calendar.json');
+  }
 } finally { await browser.close(); }
